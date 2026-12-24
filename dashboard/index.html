@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="工业传感器监测大屏：Modbus-TCP 数据采集 → MySQL → FastAPI → ECharts 可视化。">
+  <title>多源传感监测大屏</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-kicker"><span class="signal-dot"></span>SMART MONITORING SCREEN</div>
+        <h1 id="pageTitle">多源传感监测大屏</h1>
+      </div>
+      <div class="topbar-controls">
+        <div class="clock-box"><span class="clock-mark"></span><span id="currentTime">--</span></div>
+        <div id="refreshState" class="status-chip status-loading">连接中</div>
+        <button id="refreshButton" type="button"><span>↻</span>立即刷新</button>
+      </div>
+    </header>
+
+    <main class="dashboard-grid">
+      <div class="column left-column">
+        <section class="panel overview-panel">
+          <div class="panel-heading">
+            <h2><span class="heading-mark"></span>总能耗</h2>
+            <span class="heading-note">累计类传感器概览</span>
+          </div>
+          <div class="energy-grid">
+            <div class="energy-card"><span class="energy-label">总有功电能</span><div><strong id="totalActiveEnergyValue">--</strong><small>kW·h</small></div></div>
+            <div class="energy-card"><span class="energy-label">总用水量</span><div><strong id="totalWaterUsageValue">--</strong><small>m³</small></div></div>
+          </div>
+        </section>
+
+        <section class="panel trend-panel">
+          <div class="panel-heading">
+            <h2><span class="heading-mark"></span>环境趋势</h2>
+            <span class="heading-note">温度 / 湿度</span>
+          </div>
+          <div id="environmentTrendChart" class="chart trend-chart"></div>
+        </section>
+      </div>
+
+      <div class="column center-column">
+        <section class="panel gauges-panel">
+          <div class="panel-heading">
+            <h2><span class="heading-mark"></span>温湿度、设备倾角</h2>
+            <span class="heading-note">五路实时仪表</span>
+          </div>
+          <div class="gauge-main-grid">
+            <div class="gauge-card"><div id="temperatureGauge" class="gauge-chart gauge-main-chart"></div></div>
+            <div class="gauge-card"><div id="humidityGauge" class="gauge-chart gauge-main-chart"></div></div>
+          </div>
+          <div class="gauge-sub-grid">
+            <div class="gauge-card"><div id="xTiltGauge" class="gauge-chart gauge-sub-chart"></div></div>
+            <div class="gauge-card"><div id="yTiltGauge" class="gauge-chart gauge-sub-chart"></div></div>
+            <div class="gauge-card"><div id="zTiltGauge" class="gauge-chart gauge-sub-chart"></div></div>
+          </div>
+        </section>
+
+        <section class="panel tilt-panel">
+          <div class="panel-heading">
+            <h2><span class="heading-mark"></span>设备倾角记录</h2>
+            <span class="heading-note">分钟级历史曲线</span>
+          </div>
+          <div id="tiltHistoryChart" class="chart tilt-history-chart"></div>
+        </section>
+      </div>
+
+      <div class="column right-column">
+        <section class="panel info-panel">
+          <div class="panel-heading">
+            <h2><span class="heading-mark"></span>信息</h2>
+            <span class="heading-note">运行状态与最新值</span>
+          </div>
+          <div class="info-list">
+            <div class="info-row"><span>后端地址</span><b id="backendAddress">--</b></div>
+            <div class="info-row"><span>本地地址</span><b id="localAddress">--</b></div>
+            <div class="info-row"><span>刷新间隔</span><b id="refreshInterval">--</b></div>
+            <div class="info-row"><span>最近成功刷新</span><b id="lastSuccessTime">--</b></div>
+            <div class="info-row"><span>峰值来源</span><b id="barSensorName">振动</b></div>
+          </div>
+          <div class="live-values">
+            <div class="live-value"><span>电压</span><strong id="voltageValue">--</strong></div>
+            <div class="live-value"><span>电流</span><strong id="currentValue">--</strong></div>
+            <div class="live-value"><span>频率</span><strong id="frequencyValue">--</strong></div>
+            <div class="live-value"><span>功率因数</span><strong id="powerFactorValue">--</strong></div>
+            <div class="live-value wide"><span>CO₂ 浓度</span><strong id="co2Value">--</strong></div>
+          </div>
+        </section>
+
+        <section class="panel peak-panel">
+          <div class="panel-heading">
+            <h2><span class="heading-mark"></span><span id="peakPanelTitle">设备震动峰值</span></h2>
+            <span class="heading-note">自动回退至<span id="peakFallbackLabel"></span></span>
+          </div>
+          <div id="peakBarChart" class="chart peak-chart"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="vendor/echarts.min.js"></script>
+  <script src="runtime-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
