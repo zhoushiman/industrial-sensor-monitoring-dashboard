@@ -2,33 +2,11 @@
 
 **Industrial Sensor Monitoring Dashboard** · Python 全栈 / 数据采集与可视化
 
-围绕工业现场传感器数据，构建从 **PLC 寄存器读取 → Modbus-TCP 采集 → MySQL 入库 → FastAPI 查询 → ECharts 大屏展示** 的完整数据采集与可视化链路，并整理了增量采集、断点续传与数据质量处理能力。
+围绕工业现场传感器数据，覆盖 **PLC 寄存器读取 → Modbus-TCP 采集 → MySQL 入库 → FastAPI 查询 → 数据清洗与特征处理 → ECharts 大屏展示** 的项目链路。仓库主体已按原始源码同步，另外保留了一个不依赖 PLC、MySQL、Redis 和 MQTT 的离线演示入口。
 
-> 本仓库是项目整合后的**公开整理版**，用于代码阅读和作品展示，不是企业上线系统。`dashboard/` 中的 `index.html`、`styles.css`、`app.js`、`runtime-config.js` 和 ECharts 5.6.0 已与原始项目的前端目录同步，保留原实现；为方便直接预览，另提供不依赖硬件和 MySQL 的离线演示服务器。演示数据为合成数据，不代表现场实测。
+> 本仓库是用于代码阅读和作品展示的**公开脱敏整理版**，不是企业上线系统。真实设备地址、账号密码、内部服务配置、缓存、虚拟环境和数据集未上传。离线演示数据是合成的，不代表现场实测。
 
-## 项目预览
-
-### 架构流程图
-
-![工业传感器监测大屏架构流程图](docs/architecture.png)
-
-### 原始运行截图
-
-![工业传感器监测大屏运行截图](docs/dashboard.jpg)
-
-> 原始截图来自项目报告，仅裁去浏览器标签栏。图中部分累计量显示为 `--`；它用于展示页面布局、已有数据展示与前后端联调状态，不作为全部测点长期稳定的证明。
-
-## 功能与技术点
-
-- **数据采集**：Python socket 构造 Modbus-TCP 请求帧，读取 PLC 寄存器并解析响应值；报告中的循环采集约每 5 秒执行一轮。
-- **数据存储**：MySQL `sensor_data` 表保存传感器标识、时间、数值、质量位、单位和描述等字段。
-- **查询接口**：FastAPI `GET /api/query`，接收 `sensor`、`time_unit`、`limit`，返回统一 JSON，包含时间标签与数值序列。
-- **数据展示**：ECharts 大屏展示总能耗、环境趋势、五路实时仪表、倾角历史、设备信息和噪音峰值等模块；默认 30 秒自动刷新，支持“立即刷新”。
-- **增量处理与数据质量**：组件化项目部分采用时间戳游标和检查点实现增量拉取、断点续传；清洗流程包含去重、均值填充缺失值、3σ 异常剔除、Z-score 标准化和低方差特征过滤。
-
-说明：本仓库的前端脚本与后端查询代码是可脱离现场硬件运行的部分；PLC 采集循环、MySQL 实例和完整增量处理代码需要原始实验环境，不在离线演示中运行。
-
-## 快速预览：不需要 PLC / MySQL
+## 快速预览（已验证可运行）
 
 环境：Python 3.10+，不需要安装第三方包。
 
@@ -36,98 +14,132 @@
 python demo\demo_server.py
 ```
 
-浏览器打开：<http://127.0.0.1:18080>
+打开：<http://127.0.0.1:18080>，按 `Ctrl+C` 停止。
 
-演示服务器会：
+演示服务器使用**原始大屏前端**，只在 HTTP 响应里临时覆盖 `/runtime-config.js`，把原始前端指向同源的合成数据接口，因此仓库中的原始前端文件无需修改。
 
-- 提供 `dashboard/` 下的静态大屏；
-- 用**合成数据**响应 `/api/query`；
-- 仅在离线预览时由服务器覆盖 `/runtime-config.js`，把原始前端指向同源演示接口；仓库中的原始前端文件没有为此改代码；
-- 保持与原前端一致的 JSON 结构，便于检查 ECharts 真实渲染效果。
+已验证：
 
-停止服务：在终端按 `Ctrl+C`。
+- 浏览器加载原始前端后状态为“数据正常”
+- 8 张 ECharts 图表正常渲染
+- 浏览器控制台无报错
+- 6 项 Modbus 协议相关单元测试通过
 
-离线演示的数据是生成的，只用于验证界面和接口形状，不是你的真实设备数据。
+## 页面与流程图
 
-## 仓库结构
+![工业传感器监测大屏运行截图](docs/dashboard.jpg)
+
+![工业传感器监测大屏架构流程图](docs/architecture.png)
+
+截图来自项目报告，仅裁去浏览器栏；其中累计量显示为 `--`，不能据此推断全部测点长期稳定。架构图是后整理的说明材料，不属于原始源码。
+
+## 仓库内容
 
 ```text
 industrial-sensor-monitoring-dashboard/
-├─ dashboard/
-│  ├─ index.html           # 大屏页面结构
-│  ├─ styles.css           # 深色三栏大屏样式
-│  ├─ app.js               # 数据请求、ECharts 配置、刷新逻辑
-│  ├─ runtime-config.js    # 原始本地后端配置（演示时由 demo_server.py 动态覆盖）
-│  └─ vendor/echarts.min.js# ECharts 5.6.0 本地资源
-├─ backend/
-│  ├─ fastapi_server.py    # FastAPI 查询服务入口
-│  ├─ routes.py            # 路由到 operations.query
-│  ├─ operations.py        # Modbus 读取、MySQL 查询（已脱敏为环境变量）
-│  └─ .env.example         # 配置示例，不含真实凭据
-├─ database/schema.sql     # sensor_data 建表脚本（已移除示例行与设备地址）
-├─ demo/demo_server.py     # 无硬件可运行的合成数据演示服务器
-├─ docs/
-│  ├─ architecture.png     # 五层架构流程图
-│  ├─ dashboard.jpg        # 原始运行截图
-│  ├─ demo-desktop.png     # 原始前端的离线演示截图
-│  └─ protocol.md          # Modbus-TCP 请求/响应帧说明
-├─ tests/test_modbus_protocol.py # 协议帧单元测试
-├─ requirements.txt
+├─ dashboard/                    # 原始大屏前端（未改代码）
+│  ├─ index.html
+│  ├─ styles.css
+│  ├─ app.js
+│  ├─ runtime-config.js          # 原始本地后端配置
+│  └─ vendor/echarts.min.js       # 原始 ECharts 5.6.0
+├─ backend/                      # 原始大屏工程的后端、启动脚本与说明（脱敏）
+│  ├─ fastapi_server.py
+│  ├─ routes.py
+│  ├─ operations.py              # 原始 MySQL 查询与 Modbus 读取实现
+│  ├─ operations-inster.py       # 原工程保留的早期入库实现
+│  ├─ server.py / init.py / functions.py / data2operates.py
+│  ├─ start_dashboard.py / .bat / .command
+│  ├─ Dockerfile
+│  ├─ README.original.md         # 原工程使用手册（内网地址已换成文档示例）
+│  └─ .env.example               # 本仓库新增的配置示例
+├─ services/                     # 相关原始传感器微服务源码（脱敏）
+│  ├─ 3223005202_humidity_data/              # 采集、查询、MQTT 振动值整合版
+│  ├─ 3223005202_collect_plc/                # PLC 采集服务
+│  ├─ 3223005202_db_insert/                  # 数据入库服务
+│  ├─ 3223005202_clean_data2/                # 数据清洗
+│  ├─ 3223005202_collect_sql_data/           # 从 MySQL 取数
+│  ├─ 3223005202_feature_engineer/           # 特征处理
+│  ├─ 3223005202_gongye_visualize/           # 折线/柱状/热力等可视化接口
+│  ├─ 3223005202_hc_data_Collection/         # HTTP 数据采集
+│  ├─ 3223005202_hc_data_write/              # HTTP 数据写入
+│  └─ 3223005202_mqtt_data_get/              # MQTT/Modbus-RTU 采集
+├─ database/schema.sql           # 原始 sensor_data 建表结构（仅 DDL）
+├─ demo/demo_server.py           # 本仓库新增：离线合成数据演示
+├─ docs/                         # 架构图、协议帧说明、截图
+├─ tests/test_original_modbus.py # 本仓库新增：针对原始 read_register 的测试
+├─ requirements.txt              # 原始工程依赖清单
+├─ THIRD_PARTY_NOTICES.md
 └─ README.md
 ```
 
-## 接口示例
+## 与原始源码的对应关系
 
-```http
-GET /api/query?sensor=temperature&time_unit=minute&limit=3
-```
+### 保留原始实现的部分
 
-离线演示返回结构：
+- **`dashboard/`**：与原工程 `admin_large_screen_display/dashboard/` 的 `index.html`、`styles.css`、`app.js`、`runtime-config.js`、`vendor/echarts.min.js` 五个文件逐字节一致；原始 ECharts 版本为 5.6.0。
+- **`backend/`**：由原工程 `admin_large_screen_display/` 同步，`fastapi_server.py`、`routes.py`、`server.py`、`init.py`、`functions.py`、`Dockerfile` 等文件保留原实现。`operations.py` 的查询、数据解析和 `read_register()` 逻辑保留，只把硬编码数据库连接信息改成环境变量。
+- **`services/`**：由原始源码归档里的相关传感器微服务复制整理，共 10 个服务；包括 PLC 采集、入库、清洗、特征、可视化及 MQTT/HTTP 采集。
+- **`database/schema.sql`**：来自原始 `sensor_data_dev.sql`，只保留 `CREATE TABLE`，删除了所有示例数据、地址及非结构内容。
+- **`requirements.txt`**：保留原始依赖清单。
 
-```json
-{
-  "code": 200,
-  "msg": "success",
-  "data": {
-    "categories": ["2026-01-01 10:00:00", "..."],
-    "series": [{"name": "温度监测", "data": [31.2, 31.8, 32.2], "unit": "°C"}]
-  }
-}
-```
+### 为公开与可运行所做的改动
 
-接入真实后端时，主要入口为 `backend/fastapi_server.py`，依赖安装参考 `requirements.txt`。现场 PLC 与 MySQL 的地址、账号、密码必须通过环境变量提供：
+- 真实内网 IP 改为环境变量读取；文档、注释中的示例地址改为 RFC 5737 文档地址。
+- 硬编码 MySQL / MQTT 账号密码改为环境变量或空默认值；没有把真实凭据写入仓库。
+- 删除 `.git`、`.venv`、`.idea`、`.DS_Store`、`__pycache__`、`nacos-data`、原始数据/图片及报告；这些不属于公开源码。
+- `services/3223005202_feature_engineer/operations.py` 原文末尾有多余引号导致语法错误，仅做了最小的引号修复，使全部 Python 文件可编译。
+- 原工程启动脚本 `start_dashboard.py` 保留，内网地址样例换成文档地址。
 
-```text
-PLC_IP / PLC_PORT
-MYSQL_HOST / MYSQL_PORT / MYSQL_USER / MYSQL_PASSWORD / MYSQL_DATABASE
-```
+### 本仓库新增、不是原始源码的部分
 
-## 公开整理时做了什么
+- `demo/demo_server.py`：标准库 HTTP 演示服务器，合成数据；
+- `tests/test_original_modbus.py`：对原始 `read_register()` 的 6 项测试；
+- `docs/` 中架构图、协议说明、截图及 `README.md`、`backend/.env.example`、`THIRD_PARTY_NOTICES.md`；
+- 离线演示所需的接口地址覆盖：只在 HTTP 响应时注入，不修改原始前端文件。
 
-- 移除原始硬编码的设备 IP、数据库账号密码与 MQTT 配置；
-- 数据库脚本只保留 `CREATE TABLE` 结构，移除了带地址的示例数据；
-- 补充了无硬件演示服务器与独立 README；
-- 找到并同步原始前端目录的五个文件，保留原始 HTML/CSS/JS 与 ECharts；离线预览的接口地址由演示服务器在响应时覆盖；
-- 没有把原始界面资源或已有成果宣称为完全从零独立开发。
+## 功能与技术点
 
-## 协议说明与小测试
+- **数据采集**：`operations.py` 的 `read_register()` 使用 Modbus-TCP 功能码 `0x03` 读取保持寄存器；相关服务中保留约 5 秒轮询、多个测点采集和 MQTT 振动值获取实现。
+- **数据存储**：`sensor_data` 保存传感器类型、采样时间、数值、质量位、单位与描述；`db_insert` 和原始 SQL 脚本对应入库。
+- **数据服务**：FastAPI `GET /api/query?sensor=...&time_unit=minute&limit=...`，返回 `categories` 与 `series`；原始 `operations.py` 保留读库、时间标签、数值换算及错误返回逻辑。
+- **数据处理**：`services/` 保留清洗、SQL 取数、特征工程、可视化接口；其中包括缺失值/异常值处理与标准化等实现，具体口径以源码为准。
+- **数据展示**：原始 ECharts 大屏显示总能耗、环境趋势、温湿度与倾角仪表、倾角历史、设备信息、噪音峰值；默认 30 秒自动刷新，支持“立即刷新”。
 
-`docs/protocol.md` 记录了功能码 `0x03` 读取单个保持寄存器的 MBAP 报文、正常响应与异常响应示例；`backend/modbus_tcp.py` 把请求构造与响应解析抽成了仅依赖标准库的纯函数，`backend/operations.py` 的 `read_register()` 使用这两个辅助函数。
+## 真实后端运行边界
+
+离线演示已实测可运行；下面这条是原始硬件后端路径，需要外部基础设施，**本环境未做端到端实测**：
+
+1. 安装 `requirements.txt` 中的原始依赖；
+2. 准备真实的 MySQL（表结构可用 `database/schema.sql`），按需准备 Nacos、Redis、MQTT、MinIO；
+3. 参考 `backend/README.original.md` 和 `backend/start_dashboard.py` 启动；数据库/设备/消息服务地址用环境变量配置，禁止提交真实 `.env`；
+4. 相关变量包括 `PLC_IP`、`PLC_PORT`、`MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_USER`、`MYSQL_PASSWORD`、`MYSQL_DATABASE`、`MQTT_BROKER`、`MQTT_USERNAME`、`MQTT_PASSWORD` 等。
+
+PLC、MySQL、MQTT、MinIO、Nacos 等外部服务不随仓库分发；相关微服务需要原来的一整套运行环境，不能把离线演示通过等同于全部微服务已联调通过。
+
+## 协议说明与测试
+
+`docs/protocol.md` 记录 Modbus-TCP 功能码 `0x03` 的单寄存器请求帧、正常响应与异常响应。测试直接调用原始 `backend/operations.py` 的 `read_register()`，用内存假 socket 覆盖：
+
+- 请求帧逐字节比较
+- 大端数值解析
+- 功能码异常响应
+- 截断响应
+- 连接异常
+- 地址越界
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-这组测试不需要 PLC 或 MySQL，只验证字节帧构造与解析，不代表现场硬件通信性能。
+这组测试不代表现场硬件通信性能。公开同步后全仓 75 个 Python 文件已做语法检查，无语法错误。
 
 ## 数据与证据说明
 
-- **原始报告记录**：采集循环约 5 秒/次、大屏默认 30 秒刷新、FastAPI 查询与大屏联调。
-- **本次整理新增**：离线演示数据、演示服务器、README 与重构的页面样式。
-- **未提供量化依据的指标**：接口平均时延、并发吞吐、清洗前后可用率、长期稳定性等，本仓库不写成已取得的结果。
+- **原始报告/源码可对应**：约 5 秒采集周期、30 秒大屏刷新、Modbus-TCP 读取、MySQL 查询、图像/数据质量处理。
+- **本仓库实际验证**：离线演示浏览器检查、6 项单元测试、全部 Python 文件语法编译；另用内存替身替换 `_get_sensor_history()` 后，原始 FastAPI `/api/query` 路由返回 HTTP 200 和预期数据结构（该替身测试不连接真实数据库）。
+- **未验证或没有依据的指标**：真实接口平均时延、并发吞吐、可用率、长期稳定性、清洗前后收益等，不写成已取得的结果。
 
-## 来源与第三方组件
+## 第三方组件
 
-- 大屏前端为原始项目 `dashboard/` 目录中的完整文件，HTML、CSS、JS 与 ECharts 未改动；离线演示所需的接口地址由 `demo/demo_server.py` 动态注入；
-- [Apache ECharts 5.6.0](https://echarts.apache.org/) 使用其自带的 Apache-2.0 许可；
-- 本仓库用于学习记录和求职作品展示，不包含原始项目报告、个人简历、联系方式和原始数据压缩包。
+[Apache ECharts 5.6.0](https://echarts.apache.org/) 使用其自带的 Apache-2.0 许可。仓库不包含原始报告、个人简历、联系方式、数据压缩包或真实设备凭据。

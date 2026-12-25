@@ -10,14 +10,7 @@ import sys
 
 import pymysql
 
-try:
-    from .modbus_tcp import build_read_holding_register_request, parse_read_holding_register_response
-except ImportError:
-    from modbus_tcp import build_read_holding_register_request, parse_read_holding_register_response
-
 # 默认值
-DEFAULT_PLC_IP = os.getenv("PLC_IP", "127.0.0.1")
-DEFAULT_PLC_PORT = int(os.getenv("PLC_PORT", "502"))
 
 DEFAULT_MYSQL_HOST = os.getenv("MYSQL_HOST", "127.0.0.1")
 DEFAULT_MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))
@@ -291,24 +284,53 @@ def read_register(client, address):
     """
     读取单个寄存器
     """
+    # Modbus TCP请求参数常量定义
+    TRANSACTION_ID = 1  # 事务标识符
+    PROTOCOL_ID = 0  # 协议标识符：0表示Modbus协议
+    LENGTH = 6  # 后续字节数：功能码(1) + 起始地址(2) + 寄存器数量(2) + 单元标识符(1)
+    UNIT_ID = 1  # 单元标识符：从站地址
+    FUNCTION_CODE = 3  # 功能码：3表示读取保持寄存器
+    REGISTER_COUNT = 1  # 读取寄存器数量
+
+    # 构造Modbus TCP请求
+    request = struct.pack('>HHHBBHH',
+                          TRANSACTION_ID,
+                          PROTOCOL_ID,
+                          LENGTH,
+                          UNIT_ID,
+                          FUNCTION_CODE,
+                          address,
+                          REGISTER_COUNT)
+
     try:
-        client.send(build_read_holding_register_request(address))
+        client.send(request)
         response = client.recv(1024)
-        value, error_msg = parse_read_holding_register_response(response)
-        if value is not None:
-            print(f"寄存器 {address} 读取值 {value} 成功")
-            return value
-        if error_msg in ("非法功能", "非法数据地址", "非法数据值", "从站设备故障"):
-            print(f"寄存器 {address} 读取失败: {error_msg}")
-        else:
-            print(f"寄存器 {address} 读取响应异常: {response.hex()}")
+
+        # 解析Modbus响应
+        if len(response) >= 11:
+            resp_function_code = response[7]
+            if resp_function_code == FUNCTION_CODE:
+                value = struct.unpack('>H', response[9:11])[0]
+                print(f"寄存器 {address} 读取值 {value} 成功")
+                return value
+            elif resp_function_code == FUNCTION_CODE + 0x80:
+                error_code = response[8]
+                error_msg = {
+                    1: "非法功能",
+                    2: "非法数据地址",
+                    3: "非法数据值",
+                    4: "从站设备故障"
+                }.get(error_code, "未知错误")
+                print(f"寄存器 {address} 读取失败: {error_msg}")
+                return None
+        print(f"寄存器 {address} 读取响应异常: {response.hex()}")
         return None
     except Exception as e:
         print(f"寄存器 {address} 读取异常: {str(e)}")
         return None
 
 
-# 本地手工测试入口（需要已配置 MySQL）
+# 测试示例
 if __name__ == "__main__":
     # 测试各种电压传感器
     test_cases = [

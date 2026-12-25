@@ -17,7 +17,7 @@
 └────────────────────────────────────── 事务标识符
 ```
 
-对应代码：`backend/modbus_tcp.py` 中的 `build_read_holding_register_request()`。
+对应代码：`backend/operations.py` 中的 `read_register()`（原始实现保留 `struct.pack` 构造请求）。
 
 ## 正常响应
 
@@ -34,7 +34,7 @@
 └────────────────────────────────────── 事务标识符
 ```
 
-程序从响应第 8 个字节（从 0 开始的下标 7）判断功能码，再用大端无符号短整型解析下标 `9..11` 的两个字节。对应代码：`parse_read_holding_register_response()`。
+程序从响应第 8 个字节（从 0 开始的下标 7）判断功能码，再用大端无符号短整型解析下标 `9..11` 的两个字节。对应代码仍是 `backend/operations.py` 的 `read_register()`。
 
 ## 异常响应
 
@@ -55,4 +55,4 @@
 python -m unittest discover -s tests -v
 ```
 
-覆盖内容：请求帧逐字节比较、地址越界校验、正常响应解析、异常响应解析、截断响应，以及 `read_register()` 对协议辅助函数的调用。
+覆盖内容：原始 `read_register()` 的请求帧逐字节比较、正常响应解析、异常响应解析、截断响应、连接异常与地址越界。
