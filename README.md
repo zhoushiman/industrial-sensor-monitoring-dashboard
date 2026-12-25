@@ -4,7 +4,7 @@
 
 围绕工业现场传感器数据，构建从 **PLC 寄存器读取 → Modbus-TCP 采集 → MySQL 入库 → FastAPI 查询 → ECharts 大屏展示** 的完整数据采集与可视化链路，并整理了增量采集、断点续传与数据质量处理能力。
 
-> 本仓库是项目整合后的**公开整理版**，用于代码阅读和作品展示，不是企业上线系统。大屏界面基于原始项目提供的 ECharts / HTML 资源进行整理与联调；为方便直接预览，另提供不依赖硬件和 MySQL 的离线演示服务器。演示数据为合成数据，不代表现场实测。
+> 本仓库是项目整合后的**公开整理版**，用于代码阅读和作品展示，不是企业上线系统。`dashboard/` 中的 `index.html`、`styles.css`、`app.js`、`runtime-config.js` 和 ECharts 5.6.0 已与原始项目的前端目录同步，保留原实现；为方便直接预览，另提供不依赖硬件和 MySQL 的离线演示服务器。演示数据为合成数据，不代表现场实测。
 
 ## 项目预览
 
@@ -42,6 +42,7 @@ python demo\demo_server.py
 
 - 提供 `dashboard/` 下的静态大屏；
 - 用**合成数据**响应 `/api/query`；
+- 仅在离线预览时由服务器覆盖 `/runtime-config.js`，把原始前端指向同源演示接口；仓库中的原始前端文件没有为此改代码；
 - 保持与原前端一致的 JSON 结构，便于检查 ECharts 真实渲染效果。
 
 停止服务：在终端按 `Ctrl+C`。
@@ -56,7 +57,7 @@ industrial-sensor-monitoring-dashboard/
 │  ├─ index.html           # 大屏页面结构
 │  ├─ styles.css           # 深色三栏大屏样式
 │  ├─ app.js               # 数据请求、ECharts 配置、刷新逻辑
-│  ├─ runtime-config.js    # 离线演示运行配置
+│  ├─ runtime-config.js    # 原始本地后端配置（演示时由 demo_server.py 动态覆盖）
 │  └─ vendor/echarts.min.js# ECharts 5.6.0 本地资源
 ├─ backend/
 │  ├─ fastapi_server.py    # FastAPI 查询服务入口
@@ -68,7 +69,7 @@ industrial-sensor-monitoring-dashboard/
 ├─ docs/
 │  ├─ architecture.png     # 五层架构流程图
 │  ├─ dashboard.jpg        # 原始运行截图
-│  ├─ demo-desktop.png     # 整理版离线演示截图
+│  ├─ demo-desktop.png     # 原始前端的离线演示截图
 │  └─ protocol.md          # Modbus-TCP 请求/响应帧说明
 ├─ tests/test_modbus_protocol.py # 协议帧单元测试
 ├─ requirements.txt
@@ -106,7 +107,7 @@ MYSQL_HOST / MYSQL_PORT / MYSQL_USER / MYSQL_PASSWORD / MYSQL_DATABASE
 - 移除原始硬编码的设备 IP、数据库账号密码与 MQTT 配置；
 - 数据库脚本只保留 `CREATE TABLE` 结构，移除了带地址的示例数据；
 - 补充了无硬件演示服务器与独立 README；
-- 补齐整理版前端页面资源，使其可脱离原开发平台单独预览；
+- 找到并同步原始前端目录的五个文件，保留原始 HTML/CSS/JS 与 ECharts；离线预览的接口地址由演示服务器在响应时覆盖；
 - 没有把原始界面资源或已有成果宣称为完全从零独立开发。
 
 ## 协议说明与小测试
@@ -127,6 +128,6 @@ python -m unittest discover -s tests -v
 
 ## 来源与第三方组件
 
-- 大屏前端基于原始项目提供的 ECharts / HTML 资源包整理，`dashboard/app.js` 保留原始实现并做了小幅适配；
+- 大屏前端为原始项目 `dashboard/` 目录中的完整文件，HTML、CSS、JS 与 ECharts 未改动；离线演示所需的接口地址由 `demo/demo_server.py` 动态注入；
 - [Apache ECharts 5.6.0](https://echarts.apache.org/) 使用其自带的 Apache-2.0 许可；
 - 本仓库用于学习记录和求职作品展示，不包含原始项目报告、个人简历、联系方式和原始数据压缩包。

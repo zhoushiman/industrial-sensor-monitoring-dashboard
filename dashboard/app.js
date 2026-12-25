@@ -28,7 +28,7 @@ const SENSOR_META = {
 const APP_CONFIG = Object.assign(
   {
     pageTitle: "多源传感监测大屏",
-    apiBasePath: "/api",
+    apiBasePath: "http://127.0.0.1:8000/api",
     backendLabel: "未配置",
     localOrigin: window.location.origin,
     refreshIntervalMs: 30000,
@@ -171,7 +171,7 @@ function createGaugeOption(sensorKey, value) {
         type: "gauge",
         min: gaugeMin,
         max: gaugeMax,
-        radius: "86%",
+        radius: "92%",
         startAngle: 220,
         endAngle: -40,
         splitNumber: 10,
@@ -516,7 +516,7 @@ async function loadTiltHistoryChart() {
 }
 
 async function loadPeakBarChart() {
-  const candidates = ["vibration", "noise_level"];
+  const candidates = [ "noise_level"];
   let lastError = null;
   for (const sensorKey of candidates) {
     try {
@@ -525,7 +525,7 @@ async function loadPeakBarChart() {
       const series = (extracted.series[0] && extracted.series[0].data) || [];
       state.barSensorKey = sensorKey;
       domRefs.barSensorName.textContent = SENSOR_META[sensorKey].label;
-      domRefs.peakPanelTitle.textContent = sensorKey === "vibration" ? "设备震动峰值" : "噪音峰值";
+      domRefs.peakPanelTitle.textContent = "噪音峰值";   // 👈 固定标题
       state.charts.peakBarChart.setOption(createPeakBarOption(extracted.categories, series, sensorKey), true);
       return;
     } catch (error) {
@@ -536,7 +536,7 @@ async function loadPeakBarChart() {
 }
 
 async function loadInfoPanel() {
-  const sensorKeys = ["voltage", "current", "frequency", "power_factor", "co2"];
+  const sensorKeys = ["voltage", "current", "frequency", "power_factor"];
   const payloads = await Promise.allSettled(sensorKeys.map((sensor) => fetchSensorData(sensor, 1)));
   const targetMap = {
     voltage: domRefs.voltageValue,

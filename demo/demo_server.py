@@ -21,6 +21,19 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parent.parent
 DASHBOARD = ROOT / "dashboard"
 
+# The checked-in runtime-config.js is the original project's local-backend
+# configuration. When serving the offline preview only, this response points
+# the unchanged original frontend at the synthetic API on the same origin.
+DEMO_RUNTIME_CONFIG = """window.RUNTIME_CONFIG = {
+  pageTitle: "多源传感监测大屏",
+  apiBasePath: "/api",
+  backendLabel: "本地演示接口 /api",
+  refreshIntervalMs: 30000,
+  defaultTimeUnit: "minute",
+  chartLimit: 12
+};
+"""
+
 # Values are synthetic demo values for UI reproduction only.
 DEMO_SENSORS = {
     "voltage": ("电压监测", "V", 230.1, 0.35),
@@ -95,6 +108,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlparse(self.path)
+        if parsed.path == "/favicon.ico":
+            # The original page has no favicon; answer quietly so preview
+            # consoles stay clean without changing the original HTML.
+            self.send_response(204)
+            self.end_headers()
+            return
         if parsed.path == "/api/health":
             self._json({"status": "ok", "mode": "demo", "synthetic_data": True})
             return
@@ -109,6 +128,14 @@ class Handler(SimpleHTTPRequestHandler):
                 self._json(demo_payload(sensor, time_unit, limit))
             except Exception as exc:
                 self._json({"code": 500, "msg": str(exc), "data": {}})
+            return
+        if parsed.path == "/runtime-config.js":
+            body = DEMO_RUNTIME_CONFIG.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
             return
         if parsed.path == "/":
             self.path = "/index.html"
