@@ -44,10 +44,10 @@ python demo\demo_server.py
 - 6 项 Modbus 协议单元测试通过
 - 全部 Python 文件通过语法解析
 
-**未测项**
-接口时延、并发吞吐、可用率、长期稳定性、清洗前后收益。这些指标本仓库没有测量数据。
+**当前验证范围**
+本轮验证聚焦功能演示、页面渲染与协议解析；接口时延、并发吞吐、可用率、长期稳定性及清洗前后收益等性能指标暂未纳入。
 
-协议细节见 `docs/protocol.md`，记录 Modbus-TCP `0x03` 的单寄存器请求帧、正常响应与异常响应；测试用内存假 socket 验证报文与解析，不涉及现场硬件通信。
+协议细节见 `docs/protocol.md`，其中记录 Modbus-TCP `0x03` 的单寄存器请求帧、正常响应与异常响应；6 项协议单元测试覆盖请求帧、数值解析和异常报文处理。
 
 ```powershell
 python -m unittest discover -s tests -v
